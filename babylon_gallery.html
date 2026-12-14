@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Babylon Gallery / Вавилонская галерея</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #0a0c10;
+    color: #b8bcc8;
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 24px;
+    transition: background 0.2s;
+  }
+  .topbar {
+    position: absolute; top: 16px; right: 20px;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 0.72rem; color: #5a5e6a;
+    letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .lang-switch {
+    display: flex; border: 1px solid #2a2d35; border-radius: 3px;
+    overflow: hidden;
+  }
+  .lang-switch button {
+    padding: 6px 12px;
+    border: none; background: transparent;
+    color: #5a5e6a; font-family: inherit;
+    font-size: 0.72rem; letter-spacing: 0.08em;
+    text-transform: uppercase; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .lang-switch button.active {
+    background: #c4a87a; color: #0a0c10; font-weight: 600;
+  }
+  .lang-switch button:not(.active):hover {
+    color: #c4a87a; background: rgba(196,168,122,0.06);
+  }
+
+  h1 {
+    font-size: 1.4rem; font-weight: 400;
+    letter-spacing: 0.15em; text-transform: uppercase;
+    color: #c4a87a; margin-bottom: 4px;
+    text-align: center;
+  }
+  .subtitle {
+    font-size: 0.75rem; color: #4a4e5a;
+    letter-spacing: 0.08em; margin-bottom: 20px;
+    text-align: center;
+  }
+  #canvasWrap {
+    position: relative;
+    border: 1px solid #22252d;
+    border-radius: 4px;
+    overflow: hidden;
+    box-shadow: 0 16px 48px rgba(0,0,0,0.7);
+    background: #000;
+  }
+  canvas { display: block; image-rendering: pixelated; }
+  .controls {
+    display: flex; gap: 12px; margin-top: 18px;
+    justify-content: center; flex-wrap: wrap;
+  }
+  button {
+    font-family: inherit; font-size: 0.8rem;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    padding: 12px 24px;
+    border: 1px solid #2a2d35; border-radius: 3px;
+    background: transparent; color: #8a8e9a;
+    cursor: pointer; transition: all 0.2s;
+  }
+  button:hover:not(:disabled) {
+    border-color: #c4a87a; color: #c4a87a;
+    background: rgba(196,168,122,0.06);
+  }
+  button:disabled { opacity: 0.3; cursor: not-allowed; }
+  button.primary { border-color: #4a6a4a; color: #8ac48a; }
+  button.primary:hover { border-color: #6ac46a; color: #aae0aa; background: rgba(106,196,106,0.06); }
+  button.danger { border-color: #6a4a4a; color: #c48a8a; }
+  button.danger:hover { border-color: #c46a6a; color: #e0aaaa; background: rgba(196,106,106,0.06); }
+
+  .speed-row {
+    display: flex; align-items: center; gap: 14px;
+    margin-top: 18px; padding: 12px 20px;
+    border: 1px solid #1e2028; border-radius: 4px;
+    background: #0e1016;
+  }
+  .speed-row label {
+    font-size: 0.72rem; color: #5a5e6a;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .speed-row input[type="range"] {
+    width: 220px; accent-color: #c4a87a; cursor: pointer;
+  }
+  .speed-row .speed-val {
+    font-size: 0.8rem; color: #c4a87a;
+    font-weight: 600; min-width: 70px; text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stats {
+    margin-top: 16px;
+    display: flex; gap: 24px; justify-content: center;
+    font-size: 0.75rem; color: #4a4e5a;
+    letter-spacing: 0.05em; flex-wrap: wrap;
+  }
+  .stats span { color: #8a8e9a; font-weight: 600; }
+
+  .hint {
+    margin-top: 20px; max-width: 640px;
+    font-size: 0.72rem; color: #3a3e4a;
+    line-height: 1.6; text-align: center;
+  }
+  .saved {
+    margin-top: 16px;
+    display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;
+    min-height: 48px;
+  }
+  .saved img {
+    width: 48px; height: 48px;
+    border: 1px solid #2a2d35; border-radius: 2px;
+    image-rendering: pixelated; cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .saved img:hover { border-color: #c4a87a; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <span data-i18n="lang_label">Язык</span>
+  <div class="lang-switch">
+    <button id="langRu" onclick="setLang('ru')">RU</button>
+    <button id="langEn" onclick="setLang('en')">EN</button>
+  </div>
+</div>
+
+<h1 data-i18n="title">Вавилонская галерея</h1>
+<div class="subtitle" data-i18n="subtitle">Случайный шум, который однажды может стать шедевром</div>
+
+<div id="canvasWrap">
+  <canvas id="c" width="256" height="256"></canvas>
+</div>
+
+<div class="controls">
+  <button id="toggleBtn" class="primary" onclick="toggle()" data-i18n="btn_start">▶ Запустить</button>
+  <button onclick="stepOnce()" data-i18n="btn_step">Шаг</button>
+  <button class="danger" onclick="clearCanvas()" data-i18n="btn_reset">Сброс</button>
+  <button onclick="saveFrame()" data-i18n="btn_save">Сохранить кадр</button>
+</div>
+
+<div class="speed-row">
+  <label for="speed" data-i18n="speed_label">Скорость</label>
+  <input type="range" id="speed" min="0.2" max="20" step="0.1" value="2">
+  <div class="speed-val" id="speedVal">2.0 fps</div>
+</div>
+
+<div class="stats">
+  <div><span data-i18n="stat_frames">Кадров</span>: <span id="frameCount">0</span></div>
+  <div>FPS: <span id="fpsLabel">—</span></div>
+  <div><span data-i18n="stat_size">Размер</span>: <span>256×256</span></div>
+</div>
+
+<div class="saved" id="savedWrap"></div>
+
+<div class="hint" data-i18n="hint">
+  Каждый кадр — полностью случайные пиксели. Ползунок «Скорость» задаёт, сколько кадров
+  в секунду генерируется (от 0.2 до 20). На малой скорости можно спокойно рассмотреть
+  каждый кадр и сохранить удачный.
+</div>
+
+<script>
+/* ===== i18n ===== */
+const I18N = {
+  ru: {
+    lang_label: 'Язык',
+    title: 'Вавилонская галерея',
+    subtitle: 'Случайный шум, который однажды может стать шедевром',
+    btn_start: '▶ Запустить',
+    btn_pause: '⏸ Пауза',
+    btn_step: 'Шаг',
+    btn_reset: 'Сброс',
+    btn_save: 'Сохранить кадр',
+    speed_label: 'Скорость',
+    stat_frames: 'Кадров',
+    stat_size: 'Размер',
+    unit_fps: 'к/с',
+    hint: 'Каждый кадр — полностью случайные пиксели. Ползунок «Скорость» задаёт, сколько кадров в секунду генерируется (от 0.2 до 20). На малой скорости можно спокойно рассмотреть каждый кадр и сохранить удачный.',
+    frame_title: 'Кадр',
+    open_hint: 'клик, чтобы открыть в полном размере',
+    page_title: 'Вавилонская галерея'
+  },
+  en: {
+    lang_label: 'Language',
+    title: 'Babylon Gallery',
+    subtitle: 'Random noise that may one day become a masterpiece',
+    btn_start: '▶ Start',
+    btn_pause: '⏸ Pause',
+    btn_step: 'Step',
+    btn_reset: 'Reset',
+    btn_save: 'Save frame',
+    speed_label: 'Speed',
+    stat_frames: 'Frames',
+    stat_size: 'Size',
+    unit_fps: 'fps',
+    hint: 'Every frame is fully random pixels. The "Speed" slider sets how many frames per second are generated (0.2 to 20). At low speed you can calmly inspect each frame and save a lucky one.',
+    frame_title: 'Frame',
+    open_hint: 'click to open full size',
+    page_title: 'Babylon Gallery'
+  }
+};
+
+let lang = 'ru';
+
+function t(key) {
+  return (I18N[lang] && I18N[lang][key]) || key;
+}
+
+function applyI18n() {
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    el.textContent = t(key);
+  });
+  toggleBtn.textContent = running ? t('btn_pause') : t('btn_start');
+  speedVal.textContent = fpsTarget.toFixed(1) + ' ' + t('unit_fps');
+  document.title = t('page_title');
+  document.getElementById('langRu').classList.toggle('active', lang === 'ru');
+  document.getElementById('langEn').classList.toggle('active', lang === 'en');
+  document.querySelectorAll('#savedWrap img').forEach(img => {
+    const n = img.dataset.frame;
+    img.title = t('frame_title') + ' #' + n + ' — ' + t('open_hint');
+  });
+}
+
+function setLang(newLang) {
+  lang = newLang;
+  try { localStorage.setItem('babylon-lang', lang); } catch(e) {}
+  applyI18n();
+}
+
+/* ===== Галерея ===== */
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+const frameCountEl = document.getElementById('frameCount');
+const fpsLabel = document.getElementById('fpsLabel');
+const toggleBtn = document.getElementById('toggleBtn');
+const savedWrap = document.getElementById('savedWrap');
+const speedInput = document.getElementById('speed');
+const speedVal = document.getElementById('speedVal');
+
+let running = false;
+let frameCount = 0;
+let lastTime = 0;
+let rafId = null;
+let fpsTarget = parseFloat(speedInput.value);
+
+const imgData = ctx.createImageData(W, H);
+const data = imgData.data;
+
+speedInput.addEventListener('input', () => {
+  fpsTarget = parseFloat(speedInput.value);
+  speedVal.textContent = fpsTarget.toFixed(1) + ' ' + t('unit_fps');
+  lastTime = 0;
+});
+
+function generateNoise() {
+  for (let i = 0; i < data.length; i += 4) {
+    data[i]     = Math.random() * 256;
+    data[i + 1] = Math.random() * 256;
+    data[i + 2] = Math.random() * 256;
+    data[i + 3] = 255;
+  }
+  ctx.putImageData(imgData, 0, 0);
+  frameCount++;
+  frameCountEl.textContent = frameCount;
+}
+
+function loop(timestamp) {
+  if (!running) return;
+  const interval = 1000 / fpsTarget;
+  if (!lastTime || timestamp - lastTime >= interval) {
+    generateNoise();
+    if (lastTime) {
+      fpsLabel.textContent = Math.round(1000 / (timestamp - lastTime));
+    }
+    lastTime = timestamp;
+  }
+  rafId = requestAnimationFrame(loop);
+}
+
+function toggle() {
+  running = !running;
+  if (running) {
+    toggleBtn.textContent = t('btn_pause');
+    toggleBtn.classList.remove('primary');
+    lastTime = 0;
+    rafId = requestAnimationFrame(loop);
+  } else {
+    toggleBtn.textContent = t('btn_start');
+    toggleBtn.classList.add('primary');
+    if (rafId) cancelAnimationFrame(rafId);
+    fpsLabel.textContent = '—';
+  }
+}
+
+function stepOnce() {
+  if (running) toggle();
+  generateNoise();
+}
+
+function clearCanvas() {
+  if (running) toggle();
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, W, H);
+  frameCount = 0;
+  frameCountEl.textContent = '0';
+  fpsLabel.textContent = '—';
+}
+
+function saveFrame() {
+  const thumb = document.createElement('canvas');
+  thumb.width = 64; thumb.height = 64;
+  const tctx = thumb.getContext('2d');
+  tctx.imageSmoothingEnabled = false;
+  tctx.drawImage(canvas, 0, 0, 64, 64);
+
+  const img = document.createElement('img');
+  img.src = thumb.toDataURL('image/png');
+  img.dataset.frame = frameCount;
+  img.title = t('frame_title') + ' #' + frameCount + ' — ' + t('open_hint');
+
+  img.onclick = () => {
+    const w = window.open('', '_blank');
+    w.document.write('<title>' + t('frame_title') + ' #' + frameCount + '</title>');
+    w.document.write('<body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;height:100vh">');
+    w.document.write('<img src="' + canvas.toDataURL('image/png') + '" style="image-rendering:pixelated;width:512px;height:512px">');
+    w.document.write('</body>');
+  };
+
+  savedWrap.appendChild(img);
+  while (savedWrap.children.length > 12) {
+    savedWrap.removeChild(savedWrap.firstChild);
+  }
+}
+
+/* ===== Старт ===== */
+try {
+  const saved = localStorage.getItem('babylon-lang');
+  if (saved === 'ru' || saved === 'en') lang = saved;
+} catch(e) {}
+
+applyI18n();
+generateNoise();
+</script>
+</body>
+</html>
